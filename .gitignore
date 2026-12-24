@@ -1,0 +1,24 @@
+# 构建产物
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# 工作区 / 编辑器
+.workbuddy/
+.idea/
+.vscode/
+*.swp
+
+# 开发辅助工具的临时产物
+tools/**/bin/
+tools/**/obj/
+tools/**/out_*/
+tools/expA/
+tools/backup/
+tools/*.png
+tools/*.json
+
+# 本地运行时数据
+*.log

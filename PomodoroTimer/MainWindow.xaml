@@ -1,0 +1,720 @@
+<Window x:Class="PomodoroTimer.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:PomodoroTimer.Controls"
+        Title="番茄钟" Width="476" Height="796"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" ShowInTaskbar="True"
+        WindowStartupLocation="CenterScreen"
+        FontFamily="Microsoft YaHei UI, Segoe UI"
+        Foreground="{StaticResource TextPrimary}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True"
+        ToolTipService.InitialShowDelay="500"
+        ToolTipService.ShowDuration="20000"
+        Focusable="True"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        PreviewMouseDown="Window_PreviewMouseDown"
+        Closing="Window_Closing"
+        LocationChanged="Window_LocationChanged">
+
+    <Window.Resources>
+        <!-- 任务行模板（未完成列表与已完成分组共用） -->
+        <DataTemplate x:Key="TaskItemTemplate">
+            <Border Height="40" CornerRadius="9" Margin="0,0,0,2" Cursor="Hand"
+                    Tag="{Binding Id}" MouseLeftButtonUp="TaskRow_MouseLeftButtonUp">
+                <Border.Style>
+                    <Style TargetType="{x:Type Border}">
+                        <Setter Property="Background" Value="Transparent" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 当前任务指示条 -->
+                    <Border Grid.Column="0" Width="3" Height="16" CornerRadius="1.5" Background="{DynamicResource Accent}"
+                            Margin="6,0,0,0" VerticalAlignment="Center">
+                        <Border.Style>
+                            <Style TargetType="{x:Type Border}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                    </Border>
+
+                    <!-- 完成勾选 -->
+                    <Button Grid.Column="1" Style="{StaticResource TaskCheckButton}" Click="TaskCheck_Click"
+                            Tag="{Binding Id}" ToolTip="标记完成 / 取消完成" Margin="3,0,2,0">
+                        <Grid Width="20" Height="20">
+                            <Border x:Name="CheckCircle" CornerRadius="10" BorderBrush="#8E97A4" BorderThickness="1.5" Background="Transparent" />
+                            <Path x:Name="CheckMark" Data="M 4.6,10.2 L 8.4,13.6 L 15.2,6.6" Stroke="#14171A"
+                                  StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed" />
+                        </Grid>
+                    </Button>
+
+                    <!-- 标题 + 番茄进度（双击编辑） -->
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="4,0,8,0" Background="Transparent"
+                                Tag="{Binding Id}" MouseLeftButtonDown="TaskTitle_MouseLeftButtonDown">
+                        <TextBlock x:Name="TitleText" Text="{Binding Title}" FontSize="13" Foreground="#E6E9EE" TextTrimming="CharacterEllipsis" />
+                        <ProgressBar Style="{StaticResource TaskProgress}" Value="{Binding ProgressRatio, Mode=OneWay}" Margin="0,4,0,0" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="3" Text="{Binding PomodoroText}" FontSize="11" Foreground="#98A1AF" FontFamily="Segoe UI"
+                               VerticalAlignment="Center" Margin="0,0,2,1" />
+
+                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource RowIconButton}" Click="TaskEdit_Click" Tag="{Binding Id}" ToolTip="编辑任务">
+                            <TextBlock Text="&#xE70F;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" />
+                        </Button>
+                        <Button x:Name="MoveUpButton" Style="{StaticResource RowIconButton}" Click="TaskMoveUp_Click" Tag="{Binding Id}" ToolTip="上移">
+                            <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" />
+                        </Button>
+                        <Button x:Name="MoveDownButton" Style="{StaticResource RowIconButton}" Click="TaskMoveDown_Click" Tag="{Binding Id}" ToolTip="下移">
+                            <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="10" />
+                        </Button>
+                        <Button Style="{StaticResource TaskDeleteButton}" Click="TaskDelete_Click" Tag="{Binding Id}" ToolTip="删除任务"
+                                Width="22" Height="22" Margin="0,0,1,0">
+                            <TextBlock Text="&#x2715;" FontSize="10" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Done}" Value="True">
+                    <Setter TargetName="CheckCircle" Property="Background" Value="{DynamicResource Accent}" />
+                    <Setter TargetName="CheckCircle" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                    <Setter TargetName="CheckMark" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="TitleText" Property="Foreground" Value="#7E8794" />
+                    <Setter TargetName="TitleText" Property="TextDecorations" Value="Strikethrough" />
+                    <Setter TargetName="MoveUpButton" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="MoveDownButton" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid x:Name="RootScaleHost" RenderTransformOrigin="0,0">
+        <Grid.RenderTransform>
+            <ScaleTransform x:Name="RootScale" ScaleX="1" ScaleY="1" />
+        </Grid.RenderTransform>
+        <!-- 外层柔和阴影：用三层低透明度圆角描边模拟，替代位图模糊特效（省下约 60MB 内存） -->
+        <Border Margin="3" CornerRadius="24" Background="#0F000000" />
+        <Border Margin="6" CornerRadius="22" Background="#1C000000" />
+        <Border Margin="9" CornerRadius="20" Background="#33000000" />
+
+        <!-- 实际内容层（圆角 + 背景图） -->
+        <Border x:Name="RootBorder" Margin="12" CornerRadius="18" Background="#15171C" ClipToBounds="True">
+            <Grid>
+                <!-- 自定义背景图上的暗色遮罩 -->
+                <Border x:Name="ScrimBorder" CornerRadius="17" Background="#8C0B0D12" Visibility="Collapsed" IsHitTestVisible="False" />
+
+                <!-- 默认主题的柔和光晕 -->
+                <Grid x:Name="AmbientGlow" IsHitTestVisible="False">
+                    <Ellipse Width="420" Height="420" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-200,-170,0">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#38FF6B5C" Offset="0" />
+                                <GradientStop Color="#00FF6B5C" Offset="1" />
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Ellipse Width="380" Height="380" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-170,0,0,-200">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#245B9CFF" Offset="0" />
+                                <GradientStop Color="#005B9CFF" Offset="1" />
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                </Grid>
+
+                <!-- 页面骨架 -->
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="46" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="56" />
+                    </Grid.RowDefinitions>
+
+                    <!-- ================= 标题栏（可拖动） ================= -->
+                    <Grid x:Name="TitleBar" Grid.Row="0" Background="Transparent" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0" IsHitTestVisible="False">
+                            <TextBlock Text="🍅" FontSize="13" VerticalAlignment="Center" />
+                            <TextBlock Text="番茄钟" FontSize="12.5" Foreground="#B9C0CB" Margin="6,1,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <Button x:Name="PinButton" Style="{StaticResource TitleButton}" Click="PinButton_Click" ToolTip="窗口置顶">
+                                <TextBlock x:Name="PinGlyph" Text="&#xE718;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="13" />
+                            </Button>
+                            <Button Style="{StaticResource TitleButton}" Click="Minimize_Click" ToolTip="最小化">
+                                <TextBlock Text="&#xE921;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
+                            </Button>
+                            <Button Style="{StaticResource TitleButtonClose}" Click="CloseToTray_Click" ToolTip="关闭（最小化到托盘）">
+                                <TextBlock Text="&#xE8BB;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- ================= 计时页 ================= -->
+                    <Grid x:Name="TimerPage" Grid.Row="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="44" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- 模式切换 -->
+                        <Border Grid.Row="0" Width="306" Height="42" CornerRadius="21" Background="#1AFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <UniformGrid Columns="3" Margin="4">
+                                <Button x:Name="ModeFocusButton" Style="{StaticResource SegButton}" Content="专注" Tag="Focus" Click="ModeButton_Click" />
+                                <Button x:Name="ModeShortButton" Style="{StaticResource SegButton}" Content="短休息" Tag="ShortBreak" Click="ModeButton_Click" />
+                                <Button x:Name="ModeLongButton" Style="{StaticResource SegButton}" Content="长休息" Tag="LongBreak" Click="ModeButton_Click" />
+                            </UniformGrid>
+                        </Border>
+
+                        <!-- 进度环 -->
+                        <Grid x:Name="RingHost" Grid.Row="1" Width="284" Height="284" HorizontalAlignment="Center" VerticalAlignment="Center"
+                              RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform>
+                                <ScaleTransform x:Name="RingPulse" ScaleX="1" ScaleY="1" />
+                            </Grid.RenderTransform>
+                            <controls:ProgressRing x:Name="Ring" Width="284" Height="284" RingThickness="13"
+                                                   TrackBrush="#1FFFFFFF" ProgressBrush="{DynamicResource AccentGradient}" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                <TextBlock x:Name="TimeText" Text="25:00" FontFamily="Segoe UI" FontSize="64" FontWeight="Bold"
+                                           Foreground="#F7F9FB" HorizontalAlignment="Center" Margin="0,-8,0,0" />
+                                <TextBlock x:Name="RingStatusText" Text="准备开始" FontSize="12.5" Foreground="#A8B0BC"
+                                           HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                <Border CornerRadius="11" Background="#1FFFFFFF" Padding="10,4" Margin="0,12,0,0"
+                                        HorizontalAlignment="Center" MaxWidth="190">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Width="6" Height="6" Fill="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                        <TextBlock x:Name="TaskChipText" Text="自由专注" FontSize="11.5" Foreground="#CBD1DA"
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="150" />
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- 控制按钮 -->
+                        <Grid Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Style="{StaticResource RoundButton}" Click="Reset_Click" ToolTip="重置当前计时 (R)">
+                                <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="18" />
+                            </Button>
+                            <Button Grid.Column="1" x:Name="PrimaryButton" Style="{StaticResource PrimaryButton}" Click="Toggle_Click" Margin="22,0" ToolTip="开始 / 暂停 (Space)">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Path x:Name="PrimaryIcon" Data="M 0,0 L 12,7.2 L 0,14.4 Z" Fill="#14171A" Width="12" Height="14" Stretch="Uniform" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="PrimaryText" Text="开始专注" FontSize="15.5" FontWeight="SemiBold" Foreground="#14171A" Margin="9,0,0,0" VerticalAlignment="Center" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="2" x:Name="SkipButton" Style="{StaticResource RoundButton}" Click="Skip_Click" ToolTip="跳过当前阶段 (S)">
+                                <Path Data="M 0,1 L 8.2,7 L 0,13 Z M 9.6,1 L 12,1 L 12,13 L 9.6,13 Z" Fill="#E9ECF1" Width="13" Height="13" Stretch="Uniform" />
+                            </Button>
+                        </Grid>
+
+                        <!-- 任务卡片 -->
+                        <Border Grid.Row="3" Style="{StaticResource Card}" Height="250" Padding="14,12,10,8" Margin="0,0,0,2">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <Grid Grid.Row="0" Margin="2,0,4,10">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="任务" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
+                                        <Border CornerRadius="8" Background="#1FFFFFFF" Padding="7,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock x:Name="TaskCountText" Text="0 项" FontSize="10.5" Foreground="#A3ABB7" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock x:Name="TaskHintText" Text="单击设为当前 · 双击标题编辑" FontSize="10.5" Foreground="#7C8490"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+
+                                <!-- 添加任务 -->
+                                <Border Grid.Row="1" CornerRadius="10" Background="#14FFFFFF" Height="36" Margin="0,0,4,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="NewTaskBox" Grid.ColumnSpan="2" BorderThickness="0" Background="Transparent"
+                                                 Foreground="#F2F4F7" CaretBrush="#F2F4F7" SelectionBrush="#80FF6B5C"
+                                                 FontSize="13" VerticalContentAlignment="Center" Padding="12,0,36,0"
+                                                 MaxLength="60" KeyDown="NewTaskBox_KeyDown" TextChanged="NewTaskBox_TextChanged" />
+                                        <TextBlock x:Name="NewTaskPlaceholder" Grid.ColumnSpan="2" Text="添加任务，回车确认…" FontSize="13" Foreground="#7E8794"
+                                                   VerticalAlignment="Center" Margin="13,0,0,0" IsHitTestVisible="False" />
+                                        <Button Grid.Column="1" Style="{StaticResource SmallAddButton}" Click="AddTask_Click" ToolTip="添加任务 (回车)"
+                                                Margin="0,0,4,0" VerticalAlignment="Center">
+                                            <Path Data="M 6,0 L 6,12 M 0,6 L 12,6" Stroke="#EDEFF3" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                                        </Button>
+                                    </Grid>
+                                </Border>
+
+                                <!-- 编辑任务面板 -->
+                                <Border x:Name="EditTaskPanel" Grid.Row="2" CornerRadius="10" Background="#1AFFFFFF" Padding="10,7,10,8" Margin="0,0,4,8" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBox x:Name="EditTaskBox" BorderThickness="0" Background="Transparent"
+                                                 Foreground="#F7F9FB" CaretBrush="#F7F9FB" SelectionBrush="#80FF6B5C"
+                                                 FontSize="13" MaxLength="60" Padding="2,2,2,4" KeyDown="EditTaskBox_KeyDown" />
+                                        <Border Height="1" Background="#26FFFFFF" Margin="0,0,0,7" />
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <TextBlock Text="预估" FontSize="11" Foreground="#8B93A0" VerticalAlignment="Center" Margin="2,0,6,0" />
+                                                <Button Style="{StaticResource StepButton}" Width="24" Height="24" Content="−" Tag="-1" Click="EditEstimate_Click" />
+                                                <TextBlock x:Name="EditEstimateText" Text="1" FontFamily="Segoe UI" FontSize="13" FontWeight="SemiBold" Foreground="#F2F4F7"
+                                                           Width="28" TextAlignment="Center" VerticalAlignment="Center" />
+                                                <Button Style="{StaticResource StepButton}" Width="24" Height="24" Content="+" Tag="1" Click="EditEstimate_Click" />
+                                                <TextBlock Text="个番茄" FontSize="11" Foreground="#8B93A0" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                <Button Style="{StaticResource GhostButton}" Content="取消" Height="28" Padding="10,0" FontSize="11.5" Click="EditTaskCancel_Click" Margin="0,0,6,0" />
+                                                <Button Style="{StaticResource GhostButton}" Content="保存" Height="28" Padding="12,0" FontSize="11.5" FontWeight="SemiBold"
+                                                        Background="{DynamicResource Accent}" Foreground="#14171A" Click="EditTaskSave_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 任务列表 -->
+                                <Grid Grid.Row="3">
+                                    <ScrollViewer x:Name="TaskScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                  Padding="0,0,6,0" Focusable="False">
+                                        <StackPanel>
+                                            <ItemsControl x:Name="ActiveTaskItems" ItemTemplate="{StaticResource TaskItemTemplate}" />
+                                            <StackPanel x:Name="DoneSection" Margin="0,4,0,0" Visibility="Collapsed">
+                                                <Button x:Name="DoneToggleButton" Style="{StaticResource DoneGroupButton}" Click="DoneToggle_Click"
+                                                        HorizontalAlignment="Left" Margin="2,0,0,0">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <TextBlock x:Name="DoneChevron" Text="&#xE70D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="9"
+                                                                   VerticalAlignment="Center" Margin="0,1,5,0" />
+                                                        <TextBlock x:Name="DoneHeaderText" Text="已完成" FontSize="11.5" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Button>
+                                                <ItemsControl x:Name="DoneTaskItems" ItemTemplate="{StaticResource TaskItemTemplate}" Margin="0,2,0,0" Visibility="Collapsed" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </ScrollViewer>
+
+                                    <!-- 空状态 -->
+                                    <StackPanel x:Name="TaskEmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" IsHitTestVisible="False">
+                                        <TextBlock Text="还没有任务" FontSize="12.5" Foreground="#7C8490" HorizontalAlignment="Center" />
+                                        <TextBlock Text="写下今天想完成的事，专注更有方向" FontSize="11" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    </StackPanel>
+
+                                    <!-- 删除撤销条 -->
+                                    <Border x:Name="UndoBar" VerticalAlignment="Bottom" CornerRadius="9" Background="#F22A2E36" BorderBrush="#3D424C"
+                                            BorderThickness="1" Padding="10,0,6,0" Height="34" Margin="0,0,6,2" Visibility="Collapsed">
+                                        <Grid>
+                                            <TextBlock x:Name="UndoText" FontSize="11.5" Foreground="#DDE1E8" VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,0,52,0" />
+                                            <Button Style="{StaticResource GhostButton}" Content="撤销" Height="24" Padding="10,0" FontSize="11.5"
+                                                    FontWeight="SemiBold" Background="{DynamicResource AccentSoft}" Foreground="#FFFFFF"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center" Click="UndoDelete_Click" />
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- ================= 统计页 ================= -->
+                    <Grid x:Name="StatsPage" Grid.Row="1" Visibility="Collapsed" Margin="18,4,18,12">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- 概览四宫格 -->
+                        <UniformGrid Grid.Row="0" Columns="2" Rows="2" Margin="-5,0,-5,0">
+                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="StatTodayMinutes" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                        <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                    </StackPanel>
+                                    <TextBlock Text="今日专注" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="StatTodayCount" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                        <TextBlock Text="个" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                    </StackPanel>
+                                    <TextBlock Text="今日番茄" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="StatTodayTasks" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                        <TextBlock Text="项" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                    </StackPanel>
+                                    <TextBlock Text="今日完成任务" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="StatWeekValue" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                        <TextBlock x:Name="StatWeekUnit" Text="分钟" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                    </StackPanel>
+                                    <TextBlock Text="近 7 天专注" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- 近 7 天柱状图 -->
+                        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12,16,12" Margin="0,10,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="近 7 天专注" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
+                                    <TextBlock x:Name="ChartTotalText" Text="暂无记录" FontSize="11.5" Foreground="#8B93A0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <ItemsControl x:Name="ChartItems" Height="128">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid Columns="7" Rows="1" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="2,0">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="14" />
+                                                    <RowDefinition Height="*" />
+                                                    <RowDefinition Height="20" />
+                                                </Grid.RowDefinitions>
+                                                <TextBlock Grid.Row="0" Text="{Binding MinutesLabel}" FontSize="10" Foreground="#8B93A0" HorizontalAlignment="Center" VerticalAlignment="Top" />
+                                                <Border Grid.Row="1" Width="18" CornerRadius="5,5,3,3" Background="{Binding BarBrush}" Height="{Binding BarHeight}" VerticalAlignment="Bottom" />
+                                                <TextBlock Grid.Row="2" Text="{Binding DayLabel}" FontSize="10.5" Foreground="{Binding LabelBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 完成记录 -->
+                        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10,8,10" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Margin="2,0,6,8">
+                                    <TextBlock Text="完成记录" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
+                                    <TextBlock x:Name="RecordCountText" Text="" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0" Focusable="False">
+                                    <ItemsControl x:Name="RecordItems">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Height="34" Margin="0,0,0,1">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="84" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding TimeLabel}" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Center" />
+                                                    <Border Grid.Column="1" CornerRadius="6" Background="{Binding ChipBrush}" Padding="7,2.5" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding ModeLabel}" FontSize="10.5" Foreground="{Binding ChipForeground}" />
+                                                    </Border>
+                                                    <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="12.5" Foreground="#DDE1E8" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+                                                    <TextBlock Grid.Column="3" Text="{Binding DurationLabel}" FontSize="11.5" Foreground="#9AA3B1" VerticalAlignment="Center" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                                <StackPanel x:Name="RecordEmptyState" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <TextBlock Text="还没有完成记录" FontSize="12.5" Foreground="#7C8490" HorizontalAlignment="Center" />
+                                    <TextBlock Text="完成第一个专注后，这里会出现你的番茄记录" FontSize="11" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- ================= 设置页 ================= -->
+                    <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0,0,4,0" Focusable="False">
+                        <StackPanel Margin="18,4,14,16">
+
+                            <!-- 时长 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,10" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="时长" Style="{StaticResource SectionTitle}" />
+                                    <Grid Height="42" Margin="0,6,0,0">
+                                        <TextBlock Text="专注时长" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Tag="Focus|-1" Click="Stepper_Click" />
+                                            <TextBlock Text="{Binding FocusMinutes}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource StepButton}" Content="+" Tag="Focus|1" Click="Stepper_Click" />
+                                            <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Height="42">
+                                        <TextBlock Text="短休息" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Tag="Short|-1" Click="Stepper_Click" />
+                                            <TextBlock Text="{Binding ShortBreakMinutes}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource StepButton}" Content="+" Tag="Short|1" Click="Stepper_Click" />
+                                            <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Height="42">
+                                        <TextBlock Text="长休息" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Tag="Long|-1" Click="Stepper_Click" />
+                                            <TextBlock Text="{Binding LongBreakMinutes}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource StepButton}" Content="+" Tag="Long|1" Click="Stepper_Click" />
+                                            <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Height="42">
+                                        <TextBlock Text="长休息间隔" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Tag="Interval|-1" Click="Stepper_Click" />
+                                            <TextBlock Text="{Binding LongBreakInterval}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource StepButton}" Content="+" Tag="Interval|1" Click="Stepper_Click" />
+                                            <TextBlock Text="个专注" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 自动流转 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,6" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="自动流转" Style="{StaticResource SectionTitle}" Margin="0,0,0,2" />
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="自动开始休息" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="专注结束后直接进入休息倒计时" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding AutoStartBreak, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="自动开始专注" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="休息结束后直接进入下一个专注" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding AutoStartFocus, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 提醒 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,6" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="提醒" Style="{StaticResource SectionTitle}" Margin="0,0,0,2" />
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="提示音" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="计时结束播放柔和提示音" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding SoundEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Height="38" Margin="0,0,0,2">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="音量" FontSize="12" Foreground="#A9B1BE" Width="40" VerticalAlignment="Center" />
+                                            <Slider Style="{StaticResource FlatSlider}" Width="140" Minimum="0" Maximum="100" SmallChange="5" LargeChange="10"
+                                                    Value="{Binding SoundVolume, Mode=TwoWay}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding SoundVolume, StringFormat={}{0}%}" FontFamily="Segoe UI" FontSize="12" Foreground="#A9B1BE"
+                                                       Width="42" TextAlignment="Right" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                            <Button Style="{StaticResource GhostButton}" Content="试听" Height="26" Padding="10,0" FontSize="11.5"
+                                                    Click="PreviewSound_Click" Margin="10,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="桌面通知" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="计时结束弹出系统通知，点击可回到番茄钟" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding NotifyEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="完成时弹出窗口" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="即使窗口收在托盘，到点也自动显示" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding BringToFrontOnComplete, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 外观 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="外观" Style="{StaticResource SectionTitle}" />
+                                    <Grid Margin="0,10,0,0">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="自定义背景图片" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock x:Name="BgFileText" Text="未设置 · 使用默认深色主题" FontSize="10.5" Foreground="#7F8896"
+                                                       Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="210" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button x:Name="RemoveBgButton" Style="{StaticResource GhostButton}" Content="移除" Click="RemoveBackground_Click" Margin="0,0,6,0" Visibility="Collapsed" />
+                                            <Button Style="{StaticResource GhostButton}" Content="选择图片…" Click="ChooseBackground_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <Grid Margin="0,16,0,2">
+                                        <TextBlock Text="遮罩浓度" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding BackgroundDim, StringFormat={}{0:P0}}" FontFamily="Segoe UI" FontSize="12.5" Foreground="#A9B1BE"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Slider Style="{StaticResource FlatSlider}" Minimum="0" Maximum="0.9" SmallChange="0.05" LargeChange="0.15"
+                                            Value="{Binding BackgroundDim, Mode=TwoWay}" Margin="0,0,10,0" />
+                                    <TextBlock Text="背景图会压暗以突出计时信息；浓度越高，文字越清晰。" FontSize="10.5" Foreground="#6F7885" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                    <Grid Margin="0,16,0,2">
+                                        <TextBlock Text="窗口不透明度" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding WindowOpacity, StringFormat={}{0:P0}}" FontFamily="Segoe UI" FontSize="12.5" Foreground="#A9B1BE"
+                                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Slider Style="{StaticResource FlatSlider}" Minimum="0.8" Maximum="1" SmallChange="0.02" LargeChange="0.05"
+                                            Value="{Binding WindowOpacity, Mode=TwoWay}" Margin="0,0,10,0" />
+                                    <TextBlock Text="调低后窗口整体更通透，适合放在桌面角落当背景板。" FontSize="10.5" Foreground="#6F7885" Margin="0,4,0,0" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 快捷键 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,12" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="快捷键" Style="{StaticResource SectionTitle}" />
+                                    <Grid Height="44" Margin="0,6,0,0">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="启用全局快捷键" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="窗口收起后在任意程序中也能控制计时" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding GlobalHotkeysEnabled, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <TextBlock x:Name="HotkeyStatusText" FontSize="10.5" Foreground="#FFB86C" Margin="0,4,0,2" TextWrapping="Wrap" Visibility="Collapsed" />
+                                    <Border CornerRadius="10" Background="#0DFFFFFF" Padding="10,4,10,10" Margin="0,4,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="全局快捷键（窗口收起也生效）· 点击右侧可修改" FontSize="10.5" Foreground="#7F8896" Margin="2,6,0,2" />
+                                            <Grid Height="34">
+                                                <TextBlock Text="开始 / 暂停" FontSize="12.5" Foreground="#C6CDD8" VerticalAlignment="Center" Margin="2,0,0,0" />
+                                                <Button x:Name="HkToggleButton" Style="{StaticResource GhostButton}" Tag="Toggle" Click="HotkeyButton_Click"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center" Height="26" MinWidth="128" Padding="8,0" FontSize="11.5" FontFamily="Segoe UI" />
+                                            </Grid>
+                                            <Grid Height="34">
+                                                <TextBlock Text="重置当前计时" FontSize="12.5" Foreground="#C6CDD8" VerticalAlignment="Center" Margin="2,0,0,0" />
+                                                <Button x:Name="HkResetButton" Style="{StaticResource GhostButton}" Tag="Reset" Click="HotkeyButton_Click"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center" Height="26" MinWidth="128" Padding="8,0" FontSize="11.5" FontFamily="Segoe UI" />
+                                            </Grid>
+                                            <Grid Height="34">
+                                                <TextBlock Text="跳过当前阶段" FontSize="12.5" Foreground="#C6CDD8" VerticalAlignment="Center" Margin="2,0,0,0" />
+                                                <Button x:Name="HkSkipButton" Style="{StaticResource GhostButton}" Tag="Skip" Click="HotkeyButton_Click"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center" Height="26" MinWidth="128" Padding="8,0" FontSize="11.5" FontFamily="Segoe UI" />
+                                            </Grid>
+                                            <Grid Height="34">
+                                                <TextBlock Text="显示 / 隐藏窗口" FontSize="12.5" Foreground="#C6CDD8" VerticalAlignment="Center" Margin="2,0,0,0" />
+                                                <Button x:Name="HkWindowButton" Style="{StaticResource GhostButton}" Tag="Window" Click="HotkeyButton_Click"
+                                                        HorizontalAlignment="Right" VerticalAlignment="Center" Height="26" MinWidth="128" Padding="8,0" FontSize="11.5" FontFamily="Segoe UI" />
+                                            </Grid>
+                                            <TextBlock x:Name="HotkeyCaptureHint" Text="请按下新的组合键（需包含 Ctrl / Alt / Win 之一），Esc 取消" FontSize="10.5"
+                                                       Foreground="#FFB86C" Margin="2,4,0,2" TextWrapping="Wrap" Visibility="Collapsed" />
+                                            <TextBlock Text="窗口内快捷键" FontSize="10.5" Foreground="#7F8896" Margin="2,10,0,2" />
+                                            <TextBlock FontSize="11.5" Foreground="#C6CDD8" Margin="2,2,0,2" TextWrapping="Wrap" LineHeight="20">
+                                                <Run Text="Space" Foreground="#E8EBF0" /><Run Text=" 开始/暂停 · " /><Run Text="R" Foreground="#E8EBF0" /><Run Text=" 重置 · " /><Run Text="S" Foreground="#E8EBF0" /><Run Text=" 跳过 · " /><Run Text="1/2/3" Foreground="#E8EBF0" /><Run Text=" 切换模式 · " /><Run Text="Esc" Foreground="#E8EBF0" /><Run Text=" 收起窗口" />
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 系统 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,14" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="系统" Style="{StaticResource SectionTitle}" />
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="开机自动启动" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="登录 Windows 后自动运行（写入当前用户启动项）" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding AutoStart, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="托盘图标显示倒计时" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="计时中用剩余分钟数替换托盘图标" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding ShowTrayCountdown, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Height="48">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="关闭窗口时最小化到托盘" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="关闭后计时继续在后台运行，可从托盘重新打开" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <Grid Height="44">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="窗口置顶" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="始终显示在其他窗口之上" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <ToggleButton Style="{StaticResource Switch}" IsChecked="{Binding Topmost, Mode=TwoWay}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Style="{StaticResource GhostButton}" Content="打开数据文件夹" Click="OpenDataFolder_Click" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource DangerButton}" Content="重置全部数据" Click="ResetAllData_Click" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock Text="番茄钟 v1.1 · 数据仅保存在本机" FontSize="10.5" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,2,0,4" />
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ================= 底部导航 ================= -->
+                    <Border Grid.Row="2" Background="#0AFFFFFF" BorderBrush="#14FFFFFF" BorderThickness="0,1,0,0" CornerRadius="0,0,17,17">
+                        <UniformGrid Columns="3">
+                            <RadioButton x:Name="NavTimer" Style="{StaticResource NavRadio}" Content="计时" GroupName="Nav" IsChecked="True" Checked="Nav_Checked" Tag="Timer" />
+                            <RadioButton x:Name="NavStats" Style="{StaticResource NavRadio}" Content="统计" GroupName="Nav" Checked="Nav_Checked" Tag="Stats" />
+                            <RadioButton x:Name="NavSettings" Style="{StaticResource NavRadio}" Content="设置" GroupName="Nav" Checked="Nav_Checked" Tag="Settings" />
+                        </UniformGrid>
+                    </Border>
+                </Grid>
+
+                <!-- 完成提示横幅（浮层，自动淡出） -->
+                <Border x:Name="ToastBanner" Panel.ZIndex="20" Visibility="Collapsed" Opacity="0" VerticalAlignment="Top" HorizontalAlignment="Center"
+                        Margin="16,52,16,0" MaxWidth="384" CornerRadius="12" Background="#F2262A33" BorderBrush="#3D424C" BorderThickness="1"
+                        Padding="12,8" IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <StackPanel MaxWidth="336">
+                            <TextBlock x:Name="ToastTitle" Text="" FontSize="12.5" FontWeight="SemiBold" Foreground="#F2F4F7" TextTrimming="CharacterEllipsis" />
+                            <TextBlock x:Name="ToastSubtitle" Text="" FontSize="10.5" Foreground="#A9B1BE" Margin="0,2,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
