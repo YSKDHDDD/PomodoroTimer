@@ -341,96 +341,157 @@
                     </Grid>
 
                     <!-- ================= 统计页 ================= -->
-                    <Grid x:Name="StatsPage" Grid.Row="1" Visibility="Collapsed" Margin="18,4,18,12">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
+                    <ScrollViewer x:Name="StatsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Padding="0,0,4,0" Focusable="False">
+                        <StackPanel Margin="18,4,14,14">
 
-                        <!-- 概览四宫格 -->
-                        <UniformGrid Grid.Row="0" Columns="2" Rows="2" Margin="-5,0,-5,0">
-                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                            <!-- 今日目标 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,14">
                                 <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="StatTodayMinutes" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
-                                        <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
-                                    </StackPanel>
-                                    <TextBlock Text="今日专注" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                    <Grid>
+                                        <TextBlock Text="今日目标" Style="{StaticResource SectionTitle}" />
+                                        <Border HorizontalAlignment="Right" VerticalAlignment="Center" CornerRadius="9" Background="#14FFFFFF" Padding="8,2.5,8,2.5">
+                                            <TextBlock x:Name="StreakText" Text="连续专注 0 天" FontSize="10.5" Foreground="#B9C1CD" />
+                                        </Border>
+                                    </Grid>
+                                    <Grid Margin="0,10,0,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
+                                            <TextBlock x:Name="GoalDoneText" Text="0" FontFamily="Segoe UI" FontSize="30" FontWeight="Bold" Foreground="#F5F7FA" />
+                                            <TextBlock x:Name="GoalTotalText" Text="/ 8 个番茄" FontSize="12.5" Foreground="#8B93A0" Margin="6,0,0,7" VerticalAlignment="Bottom" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="GoalHintText" Text="还差 8 个" FontSize="11.5" Foreground="#A9B1BE" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,0,7" />
+                                    </Grid>
+                                    <ProgressBar x:Name="GoalProgress" Style="{StaticResource GoalProgress}" Margin="0,10,0,0" />
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0">
+                                            <TextBlock Text="本周专注" FontSize="10.5" Foreground="#7F8896" />
+                                            <TextBlock x:Name="WeekFocusText" Text="0 分钟" FontSize="13" FontWeight="SemiBold" Foreground="#E4E8EE" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="本月专注" FontSize="10.5" Foreground="#7F8896" />
+                                            <TextBlock x:Name="MonthFocusText" Text="0 分钟" FontSize="13" FontWeight="SemiBold" Foreground="#E4E8EE" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
-                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="StatTodayCount" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
-                                        <TextBlock Text="个" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
-                                    </StackPanel>
-                                    <TextBlock Text="今日番茄" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="StatTodayTasks" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
-                                        <TextBlock Text="项" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
-                                    </StackPanel>
-                                    <TextBlock Text="今日完成任务" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
-                                <StackPanel>
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock x:Name="StatWeekValue" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
-                                        <TextBlock x:Name="StatWeekUnit" Text="分钟" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
-                                    </StackPanel>
-                                    <TextBlock Text="近 7 天专注" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
 
-                        <!-- 近 7 天柱状图 -->
-                        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="16,12,16,12" Margin="0,10,0,0">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,10">
-                                    <TextBlock Text="近 7 天专注" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
-                                    <TextBlock x:Name="ChartTotalText" Text="暂无记录" FontSize="11.5" Foreground="#8B93A0" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                                <ItemsControl x:Name="ChartItems" Height="128">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="7" Rows="1" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Grid Margin="2,0">
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="14" />
-                                                    <RowDefinition Height="*" />
-                                                    <RowDefinition Height="20" />
-                                                </Grid.RowDefinitions>
-                                                <TextBlock Grid.Row="0" Text="{Binding MinutesLabel}" FontSize="10" Foreground="#8B93A0" HorizontalAlignment="Center" VerticalAlignment="Top" />
-                                                <Border Grid.Row="1" Width="18" CornerRadius="5,5,3,3" Background="{Binding BarBrush}" Height="{Binding BarHeight}" VerticalAlignment="Bottom" />
-                                                <TextBlock Grid.Row="2" Text="{Binding DayLabel}" FontSize="10.5" Foreground="{Binding LabelBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
+                            <!-- 概览四宫格 -->
+                            <UniformGrid Columns="2" Rows="2" Margin="-5,5,-5,0">
+                                <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="StatTodayMinutes" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                            <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                        </StackPanel>
+                                        <TextBlock Text="今日专注" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="StatTodayTasks" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                            <TextBlock Text="项" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                        </StackPanel>
+                                        <TextBlock Text="今日完成任务" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="StatTotalCount" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                            <TextBlock Text="个" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                        </StackPanel>
+                                        <TextBlock Text="累计番茄" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="5" Padding="14,11,14,10">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="StatTotalValue" Text="0" FontFamily="Segoe UI" FontSize="26" FontWeight="Bold" Foreground="#F5F7FA" />
+                                            <TextBlock x:Name="StatTotalUnit" Text="分钟" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Bottom" Margin="4,0,0,6" />
+                                        </StackPanel>
+                                        <TextBlock Text="累计专注" FontSize="11.5" Foreground="#8B93A0" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </UniformGrid>
 
-                        <!-- 完成记录 -->
-                        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="14,10,8,10" Margin="0,10,0,0">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-                                <Grid Margin="2,0,6,8">
-                                    <TextBlock Text="完成记录" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
-                                    <TextBlock x:Name="RecordCountText" Text="" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right" VerticalAlignment="Center" />
-                                </Grid>
-                                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0" Focusable="False">
+                            <!-- 专注趋势 -->
+                            <Border Style="{StaticResource Card}" Padding="16,12,16,12" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,10">
+                                        <TextBlock x:Name="ChartTitleText" Text="近 7 天专注" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" VerticalAlignment="Center" />
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <TextBlock x:Name="ChartTotalText" Text="暂无记录" FontSize="11.5" Foreground="#8B93A0" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                            <Border Background="#1AFFFFFF" CornerRadius="11" Height="24" Width="96">
+                                                <UniformGrid Columns="2" Margin="2">
+                                                    <Button x:Name="Chart7Button" Style="{StaticResource SegButton}" Content="7 天" FontSize="10.5" Click="ChartRange_Click" Tag="7" />
+                                                    <Button x:Name="Chart4WButton" Style="{StaticResource SegButton}" Content="4 周" FontSize="10.5" Click="ChartRange_Click" Tag="4W" />
+                                                </UniformGrid>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                    <ItemsControl x:Name="ChartItems" Height="128">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="7" Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="2,0">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="14" />
+                                                        <RowDefinition Height="*" />
+                                                        <RowDefinition Height="20" />
+                                                    </Grid.RowDefinitions>
+                                                    <TextBlock Grid.Row="0" Text="{Binding MinutesLabel}" FontSize="10" Foreground="#8B93A0" HorizontalAlignment="Center" VerticalAlignment="Top" />
+                                                    <Border Grid.Row="1" Width="{Binding BarWidth}" CornerRadius="5,5,3,3" Background="{Binding BarBrush}" Height="{Binding BarHeight}" VerticalAlignment="Bottom" HorizontalAlignment="Center" />
+                                                    <TextBlock Grid.Row="2" Text="{Binding DayLabel}" FontSize="10.5" Foreground="{Binding LabelBrush}" HorizontalAlignment="Center" VerticalAlignment="Bottom" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 按任务统计 -->
+                            <Border Style="{StaticResource Card}" Padding="16,12,16,12" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <Grid Margin="2,0,0,0">
+                                        <TextBlock Text="按任务统计" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
+                                        <TextBlock Text="累计专注 · 前 5 项" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                    <ItemsControl x:Name="TaskStatsItems" Margin="2,0,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,10,0,0">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Title}" FontSize="12.5" Foreground="#DDE1E8" TextTrimming="CharacterEllipsis" Margin="0,0,96,0" />
+                                                        <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="#9AA3B1" HorizontalAlignment="Right" />
+                                                    </Grid>
+                                                    <ProgressBar Style="{StaticResource StatBar}" Maximum="100" Value="{Binding Percent}" Margin="0,5,0,0" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <StackPanel x:Name="TaskStatsEmpty" Margin="2,8,0,2">
+                                        <TextBlock Text="暂无任务数据" FontSize="11.5" Foreground="#7C8490" />
+                                        <TextBlock Text="完成专注后，这里会按任务汇总专注时长" FontSize="10.5" Foreground="#5F6773" Margin="0,3,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- 完成记录 -->
+                            <Border Style="{StaticResource Card}" Padding="14,10,14,10" Margin="0,10,0,0">
+                                <StackPanel>
+                                    <Grid Margin="2,0,2,4">
+                                        <TextBlock Text="完成记录" FontSize="13.5" FontWeight="SemiBold" Foreground="#E9ECF1" />
+                                        <TextBlock x:Name="RecordCountText" Text="" FontSize="11" Foreground="#8B93A0" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
                                     <ItemsControl x:Name="RecordItems">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -452,14 +513,16 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
-                                </ScrollViewer>
-                                <StackPanel x:Name="RecordEmptyState" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                    <TextBlock Text="还没有完成记录" FontSize="12.5" Foreground="#7C8490" HorizontalAlignment="Center" />
-                                    <TextBlock Text="完成第一个专注后，这里会出现你的番茄记录" FontSize="11" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    <StackPanel x:Name="RecordEmptyState" Margin="0,26,0,26" HorizontalAlignment="Center">
+                                        <TextBlock Text="还没有完成记录" FontSize="12.5" Foreground="#7C8490" HorizontalAlignment="Center" />
+                                        <TextBlock Text="完成第一个专注后，这里会出现你的番茄记录" FontSize="11" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    </StackPanel>
                                 </StackPanel>
-                            </Grid>
-                        </Border>
-                    </Grid>
+                            </Border>
+
+                        </StackPanel>
+                    </ScrollViewer>
+
 
                     <!-- ================= 设置页 ================= -->
                     <ScrollViewer x:Name="SettingsPage" Grid.Row="1" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
@@ -509,6 +572,25 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- 目标 -->
+                            <Border Style="{StaticResource Card}" Padding="16,13,16,8" Margin="0,0,0,10">
+                                <StackPanel>
+                                    <TextBlock Text="目标" Style="{StaticResource SectionTitle}" />
+                                    <Grid Height="46" Margin="0,6,0,0">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="每日番茄目标" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock Text="统计页会显示今日进度与连续专注天数" FontSize="10.5" Foreground="#7F8896" Margin="0,2,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource StepButton}" Content="−" Tag="Goal|-1" Click="Stepper_Click" />
+                                            <TextBlock Text="{Binding DailyGoalPomodoros}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
+                                            <Button Style="{StaticResource StepButton}" Content="+" Tag="Goal|1" Click="Stepper_Click" />
+                                            <TextBlock Text="个" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
                             <!-- 自动流转 -->
                             <Border Style="{StaticResource Card}" Padding="16,13,16,6" Margin="0,0,0,10">
                                 <StackPanel>
@@ -552,6 +634,18 @@
                                                     Click="PreviewSound_Click" Margin="10,0,0,0" />
                                         </StackPanel>
                                     </Grid>
+                                    <Grid Margin="0,2,0,8">
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="自定义铃声" FontSize="13" Foreground="#E8EBF0" />
+                                            <TextBlock x:Name="SoundFileText" Text="未设置 · 使用内置提示音" FontSize="10.5" Foreground="#7F8896"
+                                                       Margin="0,2,0,0" TextTrimming="CharacterEllipsis" MaxWidth="168" HorizontalAlignment="Left" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button x:Name="RemoveSoundButton" Style="{StaticResource GhostButton}" Content="移除" Click="RemoveSound_Click" Margin="0,0,6,0" Visibility="Collapsed" />
+                                            <Button Style="{StaticResource GhostButton}" Content="选择音频…" Click="ChooseSound_Click" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="支持 WAV / MP3 / WMA / M4A，最大 20 MB；文件会复制一份到数据目录保存。" FontSize="10.5" Foreground="#6F7885" Margin="0,0,0,8" TextWrapping="Wrap" />
                                     <Grid Height="48">
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="桌面通知" FontSize="13" Foreground="#E8EBF0" />
@@ -688,7 +782,7 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="番茄钟 v1.1 · 数据仅保存在本机" FontSize="10.5" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,2,0,4" />
+                            <TextBlock Text="番茄钟 v1.2 · 数据仅保存在本机" FontSize="10.5" Foreground="#5F6773" HorizontalAlignment="Center" Margin="0,2,0,4" />
                         </StackPanel>
                     </ScrollViewer>
 

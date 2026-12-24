@@ -21,6 +21,7 @@ public static class SettingsStore
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PomodoroTimer");
 
     public static string BackgroundsDir => Path.Combine(DataDir, "backgrounds");
+    public static string SoundsDir => Path.Combine(DataDir, "sounds");
     public static string SettingsPath => Path.Combine(DataDir, "settings.json");
     public static string DataPath => Path.Combine(DataDir, "data.json");
 

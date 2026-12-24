@@ -1,13 +1,13 @@
 <div align="center">
 
-# 🍅 番茄钟 · PomodoroTimer
+# 轻量级番茄钟 · PomodoroTimer
 
-**一款轻量的 Windows 桌面番茄钟 —— 原生 WPF，单文件约 670 KB，无任何第三方依赖。**
+**一款轻量的 Windows 桌面番茄钟 —— 原生 WPF，单文件约 685 KB，无任何第三方依赖。**
 
 [![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?logo=windows&logoColor=white)](#)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](#)
-[![Size](https://img.shields.io/badge/size-~670%20KB-2ea44f)](#)
-[![Version](https://img.shields.io/badge/version-v1.1.0-orange)](#)
+[![Size](https://img.shields.io/badge/size-~685%20KB-2ea44f)](#)
+[![Version](https://img.shields.io/badge/version-v1.2.0-orange)](#)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 专注计时 · 任务清单 · 数据统计 · 托盘常驻 · 全局快捷键 · 背景自定义
@@ -21,8 +21,8 @@
 - **三种计时模式**：专注 / 短休息 / 长休息，开始 / 暂停 / 重置 / 跳过，跳过期二次确认防误触
 - **自定义时长**：默认 25 分钟专注、5 分钟短休、15 分钟长休，可在设置中自由调整
 - **任务清单**：预估番茄数、进度条、上移下移排序、已完成分组折叠、删除可撤销、按任务累计番茄数
-- **完成记录与统计**：今日概览、近 7 天柱状图、历史记录
-- **多重结束提醒**：提示音（音量可调、可试听）+ 桌面气泡通知 + 顶部横幅 + 进度环脉冲 + 任务栏闪烁
+- **完成记录与统计**：每日番茄目标与进度、连续专注天数、本周 / 本月汇总、近 7 天或 4 周趋势、按任务统计专注时长、历史记录
+- **多重结束提醒**：提示音（音量可调、可试听、支持自定义音频）+ 桌面气泡通知 + 顶部横幅 + 进度环脉冲 + 任务栏闪烁
 - **系统托盘常驻**：计时中图标显示剩余分钟数，关闭窗口可最小化到托盘，单实例唤醒
 - **快捷键**：全局热键可自定义录制，窗口内快捷键随手可用
 - **个性化**：自定义背景图片与遮罩浓度、窗口不透明度、开机自启、窗口置顶
@@ -42,8 +42,8 @@
 需要 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)。
 
 ```powershell
-git clone https://github.com/<你的用户名>/<仓库名>.git
-cd <仓库名>
+git clone https://github.com/YSKDHDDD/PomodoroTimer.git
+cd PomodoroTimer
 dotnet run --project PomodoroTimer\PomodoroTimer.csproj
 ```
 
@@ -69,17 +69,19 @@ dotnet run --project PomodoroTimer\PomodoroTimer.csproj
 
 ### 统计
 
-- **今日**：专注番茄数、专注时长、完成任务数
-- **近 7 天**：每日专注时长柱状图
+- **今日目标**：显示今日已完成番茄 / 每日目标数与进度条，并统计连续专注天数、本周与本月专注时长
+- **概览**：今日专注时长、今日完成任务数、累计番茄与累计专注时长
+- **专注趋势**：可在「7 天」与「4 周」两种柱状图之间切换
+- **按任务统计**：累计专注时长前 5 项及各任务占比条
 - **历史记录**：最近 120 条完成记录（倒序）
 
 ### 设置
 
 | 分组 | 可调项 |
 | --- | --- |
-| 时长 | 专注 5–120 分钟、短休 1–30 分钟、长休 5–90 分钟、长休间隔 2–8 个番茄 |
+| 时长 | 专注 5–120 分钟、短休 1–30 分钟、长休 5–90 分钟、长休间隔 2–8 个番茄、每日目标 1–24 个番茄 |
 | 自动流转 | 自动开始休息、自动开始专注 |
-| 提醒 | 提示音、音量与试听、桌面通知、结束时窗口置前 |
+| 提醒 | 提示音、音量与试听、自定义铃声（选择 / 移除）、桌面通知、结束时窗口置前 |
 | 外观 | 背景图片、遮罩浓度（0–90%）、窗口不透明度（80–100%） |
 | 快捷键 | 全局快捷键开关与录制（需包含 Ctrl / Alt / Win，`Esc` 取消） |
 | 系统 | 开机自启、托盘倒计时、关闭到托盘、窗口置顶、全局快捷键开关 |
@@ -120,6 +122,7 @@ dotnet run --project PomodoroTimer\PomodoroTimer.csproj
 | `settings.json` | 设置、窗口位置、背景图路径 |
 | `data.json` | 任务、完成记录、当前选中任务、计时快照 |
 | `backgrounds\` | 通过设置选择的背景图片副本 |
+| `sounds\` | 通过设置选择的自定义铃声副本，未设置时使用内置合成提示音 |
 | `error.log` | 未处理异常记录（正常为空） |
 
 - 写入采用「临时文件 + 替换」的原子方式；文件损坏时自动备份为 `*.corrupt-时间戳` 并回退默认值
@@ -139,7 +142,7 @@ dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-c
   -p:PublishSingleFile=true -p:DebugType=none -o dist
 ```
 
-发布产物为单个约 670 KB 可执行文件（依赖本机已安装的 .NET 10 Desktop Runtime），图标与资源全部内嵌。
+发布产物为单个约 685 KB 可执行文件（依赖本机已安装的 .NET 10 Desktop Runtime），图标与资源全部内嵌。
 
 ## 🪶 轻量化设计
 
@@ -189,6 +192,11 @@ dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-c
 不会。恢复后按真实时间结算，若已到期会自动补记一条完成记录。
 
 ## 📝 更新日志
+
+### v1.2.0
+
+- 统计升级：每日番茄目标与进度、连续专注天数、本周 / 本月汇总、7 天 / 4 周趋势切换、按任务统计
+- 自定义铃声：设置中可选择本地音频作为结束提示音，也可移除恢复内置提示音
 
 ### v1.1.0
 

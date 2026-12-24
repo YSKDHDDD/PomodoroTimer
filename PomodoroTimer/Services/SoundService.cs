@@ -1,13 +1,15 @@
 using System;
 using System.IO;
 using System.Media;
+using System.Windows.Media;
 using PomodoroTimer.Models;
 
 namespace PomodoroTimer.Services;
 
 /// <summary>
-/// 提示音服务：程序内合成柔和钟声（不依赖外部音频文件），支持音量调节与试听。
-/// 专注结束：三声上行铃音；休息结束：明亮的上行三音。
+/// 提示音服务：默认播放程序内合成的钟声（不依赖外部音频文件），
+/// 设置了自定义铃声时改用 WPF MediaPlayer 播放音频文件（WAV / MP3 / WMA / M4A）。
+/// 支持音量调节与试听；自定义文件缺失或无法播放时自动回退到内置铃声。
 /// </summary>
 public sealed class SoundService : IDisposable
 {
@@ -25,6 +27,12 @@ public sealed class SoundService : IDisposable
     private SoundPlayer? _breakPlayer;
     private int _focusVolume = -1;
     private int _breakVolume = -1;
+
+    // 自定义铃声播放器（首次使用时创建）
+    private MediaPlayer? _customPlayer;
+    private bool _customPendingPlay;
+    private TimerMode _pendingMode;
+    private int _pendingVolume = 80;
 
     private readonly object _gate = new();
     private bool _disposed;
@@ -47,8 +55,8 @@ public sealed class SoundService : IDisposable
         });
     }
 
-    /// <summary>播放"阶段结束"提示音（volume: 0 ~ 100）。</summary>
-    public void Play(TimerMode finishedMode, int volume)
+    /// <summary>播放"阶段结束"提示音（volume: 0 ~ 100；customPath 为空或不可用时播放内置铃声）。</summary>
+    public void Play(TimerMode finishedMode, int volume, string? customPath = null)
     {
         if (volume <= 0) return;
         try
@@ -57,20 +65,9 @@ public sealed class SoundService : IDisposable
             {
                 if (_disposed) return;
                 int v = Math.Clamp(volume, 0, 100);
-                if (finishedMode == TimerMode.Focus)
-                {
-                    EnsureFocusPlayer(v);
-                    _focusStream!.Position = 0;
-                    _focusPlayer!.Stop();
-                    _focusPlayer.Play();
-                }
-                else
-                {
-                    EnsureBreakPlayer(v);
-                    _breakStream!.Position = 0;
-                    _breakPlayer!.Stop();
-                    _breakPlayer.Play();
-                }
+                if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath) && TryPlayCustom(v, customPath!, finishedMode))
+                    return;
+                PlayBuiltIn(finishedMode, v);
             }
         }
         catch
@@ -80,7 +77,101 @@ public sealed class SoundService : IDisposable
     }
 
     /// <summary>试听提示音。</summary>
-    public void Preview(int volume) => Play(TimerMode.Focus, volume);
+    public void Preview(int volume, string? customPath = null)
+    {
+        if (volume <= 0) return;
+        try
+        {
+            lock (_gate)
+            {
+                if (_disposed) return;
+                int v = Math.Clamp(volume, 0, 100);
+                if (!string.IsNullOrWhiteSpace(customPath) && File.Exists(customPath) && TryPlayCustom(v, customPath!, TimerMode.Focus))
+                    return;
+                PlayBuiltIn(TimerMode.Focus, v);
+            }
+        }
+        catch
+        {
+            // 忽略
+        }
+    }
+
+    /// <summary>停止当前正在播放的提示音，并释放自定义音频文件句柄（便于删除 / 替换文件）。</summary>
+    public void Stop()
+    {
+        lock (_gate)
+        {
+            if (_disposed) return;
+            _customPendingPlay = false;
+            try { _focusPlayer?.Stop(); } catch { }
+            try { _breakPlayer?.Stop(); } catch { }
+            try { _customPlayer?.Stop(); _customPlayer?.Close(); } catch { }
+        }
+    }
+
+    private bool TryPlayCustom(int volume, string path, TimerMode mode)
+    {
+        try
+        {
+            try { _focusPlayer?.Stop(); } catch { }
+            try { _breakPlayer?.Stop(); } catch { }
+
+            if (_customPlayer == null)
+            {
+                _customPlayer = new MediaPlayer();
+                // MediaPlayer.Open 是异步的：等媒体真正就绪后再 Play，否则可能没有声音
+                _customPlayer.MediaOpened += (_, _) =>
+                {
+                    if (!_customPendingPlay || _disposed) return;
+                    _customPendingPlay = false;
+                    try { _customPlayer.Play(); } catch { }
+                };
+                _customPlayer.MediaFailed += (_, _) =>
+                {
+                    if (!_customPendingPlay) return;
+                    _customPendingPlay = false;
+                    try { PlayBuiltIn(_pendingMode, _pendingVolume); } catch { }
+                };
+            }
+
+            _customPendingPlay = false;
+            _customPlayer.Stop();
+            _customPlayer.Close();
+            _customPlayer.Volume = volume / 100.0;
+            _pendingMode = mode;
+            _pendingVolume = volume;
+            _customPendingPlay = true;
+            _customPlayer.Open(new Uri(path, UriKind.Absolute));
+            return true;
+        }
+        catch
+        {
+            _customPendingPlay = false;
+            return false;
+        }
+    }
+
+    private void PlayBuiltIn(TimerMode mode, int volume)
+    {
+        _customPendingPlay = false;
+        try { _customPlayer?.Stop(); } catch { }
+
+        if (mode == TimerMode.Focus)
+        {
+            EnsureFocusPlayer(volume);
+            _focusStream!.Position = 0;
+            _focusPlayer!.Stop();
+            _focusPlayer.Play();
+        }
+        else
+        {
+            EnsureBreakPlayer(volume);
+            _breakStream!.Position = 0;
+            _breakPlayer!.Stop();
+            _breakPlayer.Play();
+        }
+    }
 
     private void EnsureFocusPlayer(int volume)
     {
@@ -110,14 +201,17 @@ public sealed class SoundService : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
+            _customPendingPlay = false;
             try { _focusPlayer?.Dispose(); } catch { }
             try { _breakPlayer?.Dispose(); } catch { }
             try { _focusStream?.Dispose(); } catch { }
             try { _breakStream?.Dispose(); } catch { }
+            try { _customPlayer?.Stop(); _customPlayer?.Close(); } catch { }
             _focusStream = null;
             _breakStream = null;
             _focusPlayer = null;
             _breakPlayer = null;
+            _customPlayer = null;
         }
     }
 

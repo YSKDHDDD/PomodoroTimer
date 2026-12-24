@@ -153,6 +153,14 @@ public sealed class AppSettings : ObservableObject
         set => Set(ref _showTrayCountdown, value);
     }
 
+    private int _dailyGoalPomodoros = 8;
+    /// <summary>每日番茄目标（个），默认 8。</summary>
+    public int DailyGoalPomodoros
+    {
+        get => _dailyGoalPomodoros;
+        set => Set(ref _dailyGoalPomodoros, Math.Clamp(value, 1, 24));
+    }
+
     private bool _autoStart;
     /// <summary>开机自动启动（与注册表 Run 项保持同步）。</summary>
     public bool AutoStart
@@ -175,6 +183,14 @@ public sealed class AppSettings : ObservableObject
     {
         get => _backgroundImagePath;
         set => Set(ref _backgroundImagePath, value);
+    }
+
+    private string? _customSoundPath;
+    /// <summary>自定义提示音文件（保存在数据目录 sounds 文件夹下的副本路径）；null 表示使用内置提示音。</summary>
+    public string? CustomSoundPath
+    {
+        get => _customSoundPath;
+        set => Set(ref _customSoundPath, value);
     }
 
     private double _backgroundDim = 0.55;

@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private static readonly Brush ActiveSegForeground = FrozenBrush(0x14, 0x17, 0x1A);
     private static readonly Brush InactiveSegForeground = FrozenBrush(0xC6, 0xCC, 0xD6);
     private static readonly Brush PinNormalBrush = FrozenBrush(0x98, 0xA1, 0xAF);
+    private static readonly Brush MutedTextBrush = FrozenBrush(0xA9, 0xB1, 0xBE);
     private static readonly Brush DefaultWindowBrush = FrozenBrush(0x15, 0x17, 0x1C);
     private static readonly Geometry PlayIcon = FreezeGeometry("M 0,0 L 12,7.2 L 0,14.4 Z");
     private static readonly Geometry PauseIcon = FreezeGeometry("M 1,0 H 5.2 V 14.4 H 1 Z M 8.4,0 H 12.6 V 14.4 H 8.4 Z");
@@ -74,6 +75,7 @@ public partial class MainWindow : Window
     private int _undoIndex;
     private bool _undoWasSelected;
     private bool _skipArmed;
+    private bool _show4Weeks;
     private string? _capturingHotkey;
     private bool _syncingAutoStart;
 
@@ -356,7 +358,7 @@ public partial class MainWindow : Window
         // 3) 提醒（恢复补记时静默）
         if (!silent)
         {
-            if (_settings.SoundEnabled) _sound.Play(e.FinishedMode, _settings.SoundVolume);
+            if (_settings.SoundEnabled) _sound.Play(e.FinishedMode, _settings.SoundVolume, _settings.CustomSoundPath);
 
             if (_settings.NotifyEnabled)
             {
@@ -1064,6 +1066,12 @@ public partial class MainWindow : Window
             case nameof(AppSettings.ShowTrayCountdown):
                 RefreshTimerUi(force: true);
                 break;
+            case nameof(AppSettings.DailyGoalPomodoros):
+                if (_page == PageKind.Stats) RefreshStats();
+                break;
+            case nameof(AppSettings.CustomSoundPath):
+                RefreshSoundUi();
+                break;
             case nameof(AppSettings.AutoStart):
                 ApplyAutoStartSetting();
                 break;
@@ -1094,7 +1102,7 @@ public partial class MainWindow : Window
 
     private void PreviewSound_Click(object sender, RoutedEventArgs e)
     {
-        _sound.Preview(_settings.SoundVolume);
+        _sound.Preview(_settings.SoundVolume, _settings.CustomSoundPath);
         Keyboard.Focus(this);
     }
 
@@ -1110,6 +1118,7 @@ public partial class MainWindow : Window
             case "Short": _settings.ShortBreakMinutes += dir; break;
             case "Long": _settings.LongBreakMinutes += dir * 5; break;
             case "Interval": _settings.LongBreakInterval += dir; break;
+            case "Goal": _settings.DailyGoalPomodoros += dir; break;
         }
     }
 
@@ -1200,6 +1209,91 @@ public partial class MainWindow : Window
             try { File.Delete(old); } catch { }
         }
         RefreshBgUi();
+    }
+
+    // ---------------- 自定义铃声 ----------------
+
+    private void RefreshSoundUi()
+    {
+        string? path = _settings.CustomSoundPath;
+        bool has = !string.IsNullOrEmpty(path) && File.Exists(path);
+        SoundFileText.Text = has ? "已设置自定义铃声（自动保留副本）" : "未设置 · 使用内置提示音";
+        RemoveSoundButton.Visibility = has ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ChooseSound_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择提示音",
+            Filter = "音频文件|*.wav;*.mp3;*.wma;*.m4a|所有文件|*.*",
+            CheckFileExists = true,
+            Multiselect = false
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        Keyboard.Focus(this);
+
+        string ext = Path.GetExtension(dlg.FileName).ToLowerInvariant();
+        if (ext != ".wav" && ext != ".mp3" && ext != ".wma" && ext != ".m4a")
+        {
+            System.Windows.MessageBox.Show(this, "仅支持 WAV / MP3 / WMA / M4A 格式的音频文件。", "番茄钟",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            var info = new FileInfo(dlg.FileName);
+            if (info.Length == 0)
+            {
+                System.Windows.MessageBox.Show(this, "这个音频文件是空的，请换一个试试。", "番茄钟",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            if (info.Length > 20 * 1024 * 1024)
+            {
+                System.Windows.MessageBox.Show(this, "音频文件超过 20 MB，作为提示音太长了，请选一个更短的音频。", "番茄钟",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            string? old = _settings.CustomSoundPath;
+            _sound.Stop(); // 释放旧文件句柄，避免删除失败
+
+            Directory.CreateDirectory(SettingsStore.SoundsDir);
+            string dest = Path.Combine(SettingsStore.SoundsDir, $"sound_{DateTime.Now:yyyyMMdd_HHmmssfff}{ext}");
+            File.Copy(dlg.FileName, dest, overwrite: true);
+
+            _settings.CustomSoundPath = dest;
+            if (!string.IsNullOrEmpty(old) && !string.Equals(old, dest, StringComparison.OrdinalIgnoreCase)
+                && old!.StartsWith(SettingsStore.SoundsDir, StringComparison.OrdinalIgnoreCase))
+            {
+                try { File.Delete(old); } catch { }
+            }
+            RefreshSoundUi();
+            _sound.Preview(_settings.SoundVolume, dest); // 选完立即试听，确认效果
+            ShowToast("已设置自定义铃声", "点击「试听」可再次播放");
+        }
+        catch (Exception ex)
+        {
+            SettingsStore.LogError("设置自定义铃声失败", ex);
+            System.Windows.MessageBox.Show(this, "设置自定义铃声失败：" + ex.Message, "番茄钟",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void RemoveSound_Click(object sender, RoutedEventArgs e)
+    {
+        string? old = _settings.CustomSoundPath;
+        _sound.Stop();
+        _settings.CustomSoundPath = null;
+        if (!string.IsNullOrEmpty(old) && old!.StartsWith(SettingsStore.SoundsDir, StringComparison.OrdinalIgnoreCase))
+        {
+            try { File.Delete(old); } catch { }
+        }
+        RefreshSoundUi();
+        ShowToast("已恢复内置提示音", "将播放程序合成的默认铃声");
+        Keyboard.Focus(this);
     }
 
     private static BitmapImage? LoadBitmap(string path)
@@ -1390,28 +1484,74 @@ public partial class MainWindow : Window
     {
         var summary = StatsBuilder.Build(_data.Tasks, _data.Records, DateTime.Now);
 
-        StatTodayMinutes.Text = Math.Max(0, (int)Math.Round(summary.TodayFocusSeconds / 60.0)).ToString();
-        StatTodayCount.Text = summary.TodayFocusCount.ToString();
-        StatTodayTasks.Text = summary.TodayDoneTasks.ToString();
+        // ---- 今日目标 ----
+        int goal = Math.Max(1, _settings.DailyGoalPomodoros);
+        int done = summary.TodayFocusCount;
+        GoalDoneText.Text = done.ToString();
+        GoalTotalText.Text = $"/ {goal} 个番茄";
+        GoalProgress.Value = Math.Min(100.0, done * 100.0 / goal);
+        bool achieved = done >= goal;
+        GoalHintText.Text = achieved ? "今日目标已达成 ✓" : $"还差 {goal - done} 个";
+        GoalHintText.Foreground = achieved ? _accentBrush : MutedTextBrush;
+        StreakText.Text = $"连续专注 {summary.StreakDays} 天";
+        WeekFocusText.Text = StatsBuilder.FormatDuration(summary.ThisWeekFocusSeconds);
+        MonthFocusText.Text = StatsBuilder.FormatDuration(summary.ThisMonthFocusSeconds);
 
-        int weekMinutes = (int)Math.Round(summary.Last7DaysFocusSeconds / 60.0);
-        if (weekMinutes >= 60)
+        // ---- 四宫格 ----
+        StatTodayMinutes.Text = Math.Max(0, (int)Math.Round(summary.TodayFocusSeconds / 60.0)).ToString();
+        StatTodayTasks.Text = summary.TodayDoneTasks.ToString();
+        StatTotalCount.Text = summary.TotalFocusCount.ToString();
+        if (summary.TotalFocusSeconds >= 3600)
         {
-            StatWeekValue.Text = (weekMinutes / 60.0).ToString("0.#");
-            StatWeekUnit.Text = "小时";
+            StatTotalValue.Text = (summary.TotalFocusSeconds / 3600.0).ToString("0.#");
+            StatTotalUnit.Text = "小时";
         }
         else
         {
-            StatWeekValue.Text = weekMinutes.ToString();
-            StatWeekUnit.Text = "分钟";
+            StatTotalValue.Text = ((int)Math.Round(summary.TotalFocusSeconds / 60.0)).ToString();
+            StatTotalUnit.Text = "分钟";
         }
 
-        ChartItems.ItemsSource = summary.Bars;
-        ChartTotalText.Text = weekMinutes > 0 ? $"共 {weekMinutes} 分钟" : "暂无记录";
+        // ---- 趋势图（7 天 / 4 周） ----
+        ApplyChartToggleUi();
+        if (_show4Weeks)
+        {
+            ChartTitleText.Text = "近 4 周专注";
+            ChartItems.ItemsSource = summary.Bars4Weeks;
+            ChartTotalText.Text = summary.Last4WeeksFocusSeconds > 0
+                ? $"共 {StatsBuilder.FormatDuration(summary.Last4WeeksFocusSeconds)}"
+                : "暂无记录";
+        }
+        else
+        {
+            ChartTitleText.Text = "近 7 天专注";
+            ChartItems.ItemsSource = summary.Bars;
+            int weekMinutes = (int)Math.Round(summary.Last7DaysFocusSeconds / 60.0);
+            ChartTotalText.Text = weekMinutes > 0 ? $"共 {weekMinutes} 分钟" : "暂无记录";
+        }
 
+        // ---- 按任务统计 ----
+        TaskStatsItems.ItemsSource = summary.TaskStats;
+        TaskStatsEmpty.Visibility = summary.TaskStats.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        // ---- 完成记录 ----
         RecordItems.ItemsSource = summary.Records;
         RecordCountText.Text = _data.Records.Count > 0 ? $"共 {_data.Records.Count} 条" : string.Empty;
         RecordEmptyState.Visibility = summary.Records.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ChartRange_Click(object sender, RoutedEventArgs e)
+    {
+        bool show4 = (sender as FrameworkElement)?.Tag is string tag && tag == "4W";
+        if (show4 == _show4Weeks) return;
+        _show4Weeks = show4;
+        RefreshStats();
+    }
+
+    private void ApplyChartToggleUi()
+    {
+        ApplyModeButton(Chart7Button, !_show4Weeks);
+        ApplyModeButton(Chart4WButton, _show4Weeks);
     }
 
     // ============================================================
@@ -1442,6 +1582,7 @@ public partial class MainWindow : Window
         if (page == PageKind.Settings)
         {
             RefreshBgUi();
+            RefreshSoundUi();
             ApplyHotkeyStatusUi();
             RefreshHotkeyUi();
         }
