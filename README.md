@@ -54,10 +54,13 @@
 
 | 版本 | 文件 | 大小 | 说明 |
 | --- | --- | --- | --- |
-| 轻量版（推荐） | `PomodoroTimer-v1.2.0-win-x64-lite.exe` | 约 686 KB | 需要 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（可执行 `winget install Microsoft.DotNet.DesktopRuntime.10` 安装） |
-| 免运行时版 | `PomodoroTimer-v1.2.0-win-x64-standalone.exe` | 约 67 MB | 已内置运行时，双击即用 |
+| 安装版（推荐） | `PomodoroTimer-Setup-1.2.0.exe` | 约 61 MB | 双击安装，自动创建开始菜单与桌面快捷方式，无需管理员权限 |
+| 轻量版（体积最小） | `PomodoroTimer-v1.2.0-win-x64-lite.exe` | 约 686 KB | 需要 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)（可执行 `winget install Microsoft.DotNet.DesktopRuntime.10` 安装） |
+| 免运行时版（绿色） | `PomodoroTimer-v1.2.0-win-x64-standalone.exe` | 约 67 MB | 已内置运行时，双击即用 |
 
 仓库内的 `dist/PomodoroTimer.exe` 与轻量版相同。
+
+安装版会装到 `%LOCALAPPDATA%\Programs\PomodoroTimer`，可在 Windows「设置 → 应用」中卸载；卸载时默认保留设置与专注记录，勾选删除才会清理 `%AppData%\PomodoroTimer`。
 
 **系统要求**：Windows 10 1809+ / Windows 11，x64。首次启动会在 `%AppData%\PomodoroTimer` 下创建设置与数据文件，不写入注册表或其它目录。
 
@@ -169,7 +172,12 @@ dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-c
 
 # 免运行时单文件（约 67 MB，内嵌运行时并压缩）
 dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist-standalone
+
+# 安装包（约 61 MB，需要 NSIS 3；先执行上一条生成 dist-standalone\PomodoroTimer.exe）
+makensis installer\PomodoroTimer.nsi
 ```
+
+安装包脚本为 `installer\PomodoroTimer.nsi`（Modern UI 2，简体中文 / English 双语界面），输出 `installer\Output\PomodoroTimer-Setup-1.2.0.exe`。
 
 ### 🪶 轻量化设计
 
@@ -186,6 +194,7 @@ dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-c
 番茄钟/
 ├─ dist/PomodoroTimer.exe        # 轻量版发布产物（单文件）
 ├─ docs/screenshot.png           # 界面预览
+├─ installer/PomodoroTimer.nsi   # NSIS 安装包脚本（输出在 installer/Output，不提交）
 ├─ PomodoroTimer/                # 源码
 │  ├─ App.xaml(.cs)              # 应用入口、单实例、全局异常处理
 │  ├─ MainWindow.xaml(.cs)       # 主窗口界面与交互逻辑
@@ -272,10 +281,13 @@ Pick a build from [Releases](https://github.com/YSKDHDDD/PomodoroTimer/releases/
 
 | Build | File | Size | Notes |
 | --- | --- | --- | --- |
-| Lite (recommended) | `PomodoroTimer-v1.2.0-win-x64-lite.exe` | ~686 KB | Requires [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.DesktopRuntime.10`) |
-| Standalone | `PomodoroTimer-v1.2.0-win-x64-standalone.exe` | ~67 MB | Runtime bundled; just double-click |
+| Installer (recommended) | `PomodoroTimer-Setup-1.2.0.exe` | ~61 MB | Double-click to install; creates Start Menu and Desktop shortcuts; no admin rights required |
+| Lite (smallest) | `PomodoroTimer-v1.2.0-win-x64-lite.exe` | ~686 KB | Requires [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (`winget install Microsoft.DotNet.DesktopRuntime.10`) |
+| Standalone (portable) | `PomodoroTimer-v1.2.0-win-x64-standalone.exe` | ~67 MB | Runtime bundled; just double-click |
 
 `dist/PomodoroTimer.exe` in this repository is identical to the Lite build.
+
+The installer places the app in `%LOCALAPPDATA%\Programs\PomodoroTimer` and can be uninstalled from Windows Settings → Apps. Uninstalling keeps your settings and records by default; choose Yes in the uninstall prompt to remove `%AppData%\PomodoroTimer` as well.
 
 **Requirements**: Windows 10 1809+ / Windows 11, x64. On first launch, settings and data are created under `%AppData%\PomodoroTimer`; nothing is written to the registry or elsewhere.
 
@@ -387,7 +399,12 @@ dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-c
 
 # Standalone single file (~67 MB, runtime bundled and compressed)
 dotnet publish PomodoroTimer\PomodoroTimer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:DebugType=none -p:DebugSymbols=false -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o dist-standalone
+
+# Installer (~61 MB, requires NSIS 3 and the standalone build above)
+makensis installer\PomodoroTimer.nsi
 ```
+
+The installer script is `installer\PomodoroTimer.nsi` (Modern UI 2, Simplified Chinese / English UI) and outputs `installer\Output\PomodoroTimer-Setup-1.2.0.exe`.
 
 ### Lightweight by Design
 

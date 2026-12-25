@@ -4,6 +4,8 @@ obj/
 *.user
 *.suo
 .vs/
+dist-standalone/
+installer/Output/
 
 # 工作区 / 编辑器
 .workbuddy/
