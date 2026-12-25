@@ -485,6 +485,17 @@
         </Setter>
     </Style>
 
+    <!-- 设置页：时长快捷 ±5 按钮（与 1 分钟步进按钮并排） -->
+    <Style x:Key="SmallStepButton" TargetType="{x:Type Button}" BasedOn="{StaticResource GhostButton}">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="#B9C1CD" />
+        <Setter Property="Background" Value="#14FFFFFF" />
+    </Style>
+
     <Style x:Key="DangerButton" TargetType="{x:Type Button}" BasedOn="{StaticResource GhostButton}">
         <Setter Property="Foreground" Value="#FF9A8E" />
         <Setter Property="Background" Value="#22FF6B5C" />

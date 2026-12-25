@@ -536,27 +536,33 @@
                                     <Grid Height="42" Margin="0,6,0,0">
                                         <TextBlock Text="专注时长" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource SmallStepButton}" Content="−5" Tag="Focus|-5" Click="Stepper_Click" Margin="0,0,6,0" ToolTip="减少 5 分钟" />
                                             <Button Style="{StaticResource StepButton}" Content="−" Tag="Focus|-1" Click="Stepper_Click" />
                                             <TextBlock Text="{Binding FocusMinutes}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
                                             <Button Style="{StaticResource StepButton}" Content="+" Tag="Focus|1" Click="Stepper_Click" />
+                                            <Button Style="{StaticResource SmallStepButton}" Content="+5" Tag="Focus|5" Click="Stepper_Click" Margin="6,0,0,0" ToolTip="增加 5 分钟" />
                                             <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid Height="42">
                                         <TextBlock Text="短休息" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource SmallStepButton}" Content="−5" Tag="Short|-5" Click="Stepper_Click" Margin="0,0,6,0" ToolTip="减少 5 分钟" />
                                             <Button Style="{StaticResource StepButton}" Content="−" Tag="Short|-1" Click="Stepper_Click" />
                                             <TextBlock Text="{Binding ShortBreakMinutes}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
                                             <Button Style="{StaticResource StepButton}" Content="+" Tag="Short|1" Click="Stepper_Click" />
+                                            <Button Style="{StaticResource SmallStepButton}" Content="+5" Tag="Short|5" Click="Stepper_Click" Margin="6,0,0,0" ToolTip="增加 5 分钟" />
                                             <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
                                     <Grid Height="42">
                                         <TextBlock Text="长休息" FontSize="13" Foreground="#E8EBF0" VerticalAlignment="Center" />
                                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource SmallStepButton}" Content="−5" Tag="Long|-5" Click="Stepper_Click" Margin="0,0,6,0" ToolTip="减少 5 分钟" />
                                             <Button Style="{StaticResource StepButton}" Content="−" Tag="Long|-1" Click="Stepper_Click" />
                                             <TextBlock Text="{Binding LongBreakMinutes}" FontFamily="Segoe UI" FontSize="15" FontWeight="SemiBold" Foreground="#F5F7FA" Width="36" TextAlignment="Center" VerticalAlignment="Center" />
                                             <Button Style="{StaticResource StepButton}" Content="+" Tag="Long|1" Click="Stepper_Click" />
+                                            <Button Style="{StaticResource SmallStepButton}" Content="+5" Tag="Long|5" Click="Stepper_Click" Margin="6,0,0,0" ToolTip="增加 5 分钟" />
                                             <TextBlock Text="分钟" FontSize="11.5" Foreground="#8B93A0" Width="32" Margin="7,0,0,0" VerticalAlignment="Center" />
                                         </StackPanel>
                                     </Grid>
