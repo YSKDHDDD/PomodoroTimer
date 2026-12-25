@@ -1114,9 +1114,9 @@ public partial class MainWindow : Window
 
         switch (parts[0])
         {
-            case "Focus": _settings.FocusMinutes += dir * 5; break;
+            case "Focus": _settings.FocusMinutes += dir; break;
             case "Short": _settings.ShortBreakMinutes += dir; break;
-            case "Long": _settings.LongBreakMinutes += dir * 5; break;
+            case "Long": _settings.LongBreakMinutes += dir; break;
             case "Interval": _settings.LongBreakInterval += dir; break;
             case "Goal": _settings.DailyGoalPomodoros += dir; break;
         }
